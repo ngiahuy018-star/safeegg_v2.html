@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SafeEgg Parachute Sim &amp; Lab</title>
+<style>
+/* ===================== GIAO DIỆN CHUNG ===================== */
+:root{--bg:#eef4fb;--card:#fff;--ink:#17263a;--muted:#5b6b80;--line:#d8e2ee;--blue:#1d6fe0;--red:#d92d3a;--green:#12875a;--orange:#c96a00}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+header{background:linear-gradient(120deg,#1554b8,#2b95e8);color:#fff;padding:18px 16px;text-align:center}
+header h1{font-size:1.6rem}
+header p{opacity:.9;font-size:.95rem}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 18px;border-radius:999px;cursor:pointer;font-weight:600;font-size:.95rem}
+.tab.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.panel{display:none}
+.panel.active{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:0 3px 12px rgba(20,50,90,.06);min-width:0}
+.card h2{font-size:1.05rem;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.labgrid{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+/* Thanh trượt */
+.slider{margin-bottom:12px}
+.slider label{display:flex;justify-content:space-between;font-weight:600;font-size:.93rem}
+.slider output{color:var(--blue);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--blue);cursor:pointer}
+details{margin-bottom:12px;font-size:.9rem}
+summary{cursor:pointer;color:var(--muted);margin-bottom:8px}
+.buttons{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button.btn{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;background:#e5edf7;color:var(--ink);font-size:.93rem}
+button.btn.primary{background:var(--blue);color:#fff}
+button.btn:disabled{opacity:.45;cursor:not-allowed}
+select,input[type=text]{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.95rem;background:#fff;color:var(--ink)}
+canvas{display:block;width:100%;border-radius:10px}
+#scene{height:720px}
+#graph{height:300px;background:#fff}
+/* Ô số liệu */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stat{background:#f4f8fd;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.stat span{display:block;font-size:.75rem;color:var(--muted)}
+.stat b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+.msg{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:.92rem;background:#f4f8fd;border-left:4px solid var(--blue)}
+.msg.good{background:#e7f7ef;border-color:var(--green)}
+.msg.bad{background:#fdecee;border-color:var(--red)}
+.msg.warn{background:#fff5e6;border-color:var(--orange)}
+/* Công thức */
+.formulas{margin-top:14px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:10px}
+.f{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:.9rem}
+.f code{display:block;font-family:Cambria,Georgia,serif;font-size:1.12rem;color:#12468f;margin:4px 0}
+/* Tab thí nghiệm */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-weight:600;font-size:.9rem}
+.trial{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.trial span{width:64px;font-size:.9rem}
+.trial input{flex:1;min-width:0}
+.table-wrap{overflow-x:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:#f4f8fd}
+ul{padding-left:20px;font-size:.92rem}
+li{margin-bottom:6px}
+/* Bảng lần đo: mỗi dòng có h, S, t riêng */
+.trial{display:grid;grid-template-columns:48px repeat(2,minmax(0,1fr)) 38px;gap:6px;align-items:end;margin-bottom:8px}
+.trial span{width:auto;font-weight:700}
+.trial label{display:flex;flex-direction:column;font-size:.72rem;color:var(--muted);font-weight:600;gap:2px}
+.trial input{width:100%}
+.trial .tt{border-color:var(--blue)}
+.trial .btn{padding:8px 0}
+.guide{background:#eaf3ff;border-left:4px solid var(--blue);border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:.92rem}
+.hint{font-size:.82rem;color:var(--muted);margin:2px 0 10px}
+.row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+tr.ok td{background:#f0fbf5} tr.mid td{background:#fffaf0} tr.bad td{background:#fff3f4}
+td.num{font-variant-numeric:tabular-nums}
+/* Hộp công thức dạng từng bước */
+.lead{font-size:.95rem;color:var(--muted);margin-bottom:12px}
+.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;counter-reset:st}
+.steps li{counter-increment:st;border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;position:relative;margin:0;font-size:.92rem}
+.steps li::before{content:counter(st);position:absolute;left:12px;top:12px;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;display:grid;place-items:center}
+.steps h3{font-size:1rem;margin-bottom:4px}
+.eq{display:block;font-family:Cambria,Georgia,serif;font-size:1.2rem;color:#12468f;background:#f1f6fd;border-radius:8px;padding:6px 10px;margin:6px 0}
+.mean{display:block;color:var(--muted);margin-top:2px}
+.sym{width:100%;margin-top:14px;font-size:.88rem}
+.sym td{text-align:left}
+.note{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff5e6;border-left:4px solid var(--orange);font-size:.9rem}
+@media(max-width:860px){.labgrid{grid-template-columns:minmax(0,1fr)}#scene{height:560px}.trial{grid-template-columns:44px repeat(2,minmax(0,1fr)) 34px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🥚🪂 SafeEgg Parachute Sim &amp; Lab</h1>
+  <p>Mô phỏng quả trứng rơi có dù và đối chiếu với thí nghiệm thật (Vật lí 10)</p>
+</header>
+
+<main>
+  <nav class="tabs">
+    <button class="tab active" data-tab="sim">Mô phỏng</button>
+    <button class="tab" data-tab="lab">Đối chiếu thí nghiệm thật</button>
+  </nav>
+
+  <!-- ===================== TAB 1: MÔ PHỎNG ===================== -->
+  <section id="sim" class="panel active">
+    <!-- Hướng dẫn nhanh cho tab Mô phỏng -->
+    <p class="guide"><b>Cách dùng:</b> kéo các thanh trượt để chọn diện tích dù S, khối lượng m và độ cao h. Bấm “Thả dù” để quan sát quả trứng rơi, xem vectơ lực P (đỏ), Fc (xanh) và đồ thị v(t). Bấm “Tạm dừng” hoặc “Đặt lại” khi cần.</p>
+    <div class="grid">
+      <div class="col">
+        <div class="card">
+          <h2>Khung mô phỏng</h2>
+          <canvas id="scene" aria-label="Hình mô phỏng quả trứng rơi có dù"></canvas>
+          <div id="result" class="msg"></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h2>Thông số</h2>
+          <div class="slider">
+            <label for="S">Diện tích dù S <output id="SOut"></output></label>
+            <input type="range" id="S" min="0.1" max="2" step="0.05" value="0.5">
+          </div>
+          <div class="slider">
+            <label for="m">Khối lượng m <output id="mOut"></output></label>
+            <input type="range" id="m" min="0.05" max="0.5" step="0.01" value="0.15">
+          </div>
+          <div class="slider">
+            <label for="h">Độ cao h <output id="hOut"></output></label>
+            <!-- Độ cao h: bước 0,01 m; có thêm ô nhập số để gõ chính xác (ví dụ 6,56) -->
+            <input type="range" id="h" min="2" max="30" step="0.01" value="10">
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px;font-size:.85rem;color:var(--muted)">
+              <span>Nhập chính xác h (2 – 30 m):</span>
+              <input type="text" inputmode="decimal" id="hNum" value="10,00" style="width:84px" aria-label="Nhập độ cao h (m)">
+            </div>
+          </div>
+          <details>
+            <summary>Thông số nâng cao (hệ số cản, ngưỡng an toàn)</summary>
+            <div class="slider">
+              <label for="Cd">Hệ số cản C <output id="CdOut"></output></label>
+              <input type="range" id="Cd" min="0.5" max="2" step="0.05" value="1.2">
+            </div>
+            <div class="slider">
+              <label for="vs">Tốc độ chạm đất an toàn tối đa <output id="vsOut"></output></label>
+              <input type="range" id="vs" min="1" max="8" step="0.1" value="4">
+            </div>
+          </details>
+          <div class="buttons">
+            <button class="btn primary" id="drop">▶ Thả dù</button>
+            <button class="btn" id="pause">⏸ Tạm dừng</button>
+            <button class="btn" id="reset">↺ Đặt lại</button>
+            <label>Tốc độ xem
+              <select id="rate">
+                <option value="0.25">0,25×</option>
+                <option value="0.5">0,5×</option>
+                <option value="1" selected>1×</option>
+                <option value="2">2×</option>
+                <option value="5">5×</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Số liệu trực tiếp</h2>
+          <div class="stats">
+            <div class="stat"><span>Vận tốc tức thời v</span><b id="dv"></b></div>
+            <div class="stat"><span>Vận tốc giới hạn v_gh</span><b id="dvt"></b></div>
+            <div class="stat"><span>Thời gian rơi t</span><b id="dt"></b></div>
+            <div class="stat"><span>Độ cao còn lại</span><b id="dy"></b></div>
+            <div class="stat"><span style="color:var(--red)">Trọng lực P</span><b id="dP"></b></div>
+            <div class="stat"><span style="color:var(--blue)">Lực cản Fc</span><b id="dF"></b></div>
+            <div class="stat"><span>Hợp lực P − Fc</span><b id="dN"></b></div>
+            <div class="stat"><span>Gia tốc a</span><b id="da"></b></div>
+            <div class="stat"><span>Dự đoán thời gian rơi</span><b id="dT"></b></div>
+          </div>
+          <div id="force" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <h2>Đồ thị vận tốc theo thời gian v(t)</h2>
+          <canvas id="graph" aria-label="Đồ thị vận tốc theo thời gian"></canvas>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: THÍ NGHIỆM THẬT ===================== -->
+  <section id="lab" class="panel">
+    <!-- Hướng dẫn nhanh cho tab Đối chiếu -->
+    <p class="guide"><b>Cách dùng:</b> nhập m, C, S dùng chung cho cả nhóm. Mỗi lần thả ghi độ cao h và thời gian đo t vào một dòng (bấm “+ Thêm lần đo” nếu cần thêm). Bấm “Tính sai số” để so với thời gian lý thuyết.</p>
+    <div class="grid labgrid">
+      <div class="card">
+        <h2>Nhập số liệu đo</h2>
+        <p class="hint">Bước 1: nhập 3 thông số dùng chung cho mọi lần thả (hệ số cản C, diện tích dù S, khối lượng m). Bước 2: mỗi lần thả chỉ cần ghi độ cao h và thời gian đo t; chương trình dùng h của dòng đó cùng C, S, m chung để tính thời gian lý thuyết.</p>
+        <!-- Thông số chung: chỉ còn C, S, m (đã bỏ ô h mặc định) -->
+        <div class="row2">
+          <label class="field">Hệ số cản C<input type="text" inputmode="decimal" id="lC" value="1,2"></label>
+          <label class="field">Diện tích dù S (m²)<input type="text" inputmode="decimal" id="lS" placeholder="Ví dụ: 0,25"></label>
+          <label class="field">Khối lượng m (kg), gồm trứng, hộp, dù<input type="text" inputmode="decimal" id="lm" placeholder="Ví dụ: 0,12"></label>
+        </div>
+        <p style="font-weight:600;font-size:.9rem;margin-bottom:6px">Các lần đo (mỗi dòng là một lần thả)</p>
+        <div id="trials"></div>
+        <div class="buttons">
+          <button class="btn" id="add">＋ Thêm lần đo</button>
+          <button class="btn" id="copy">Lấy C, S, m từ mô phỏng</button>
+          <button class="btn primary" id="calc">Tính sai số</button>
+          <button class="btn" id="clear">Xóa hết</button>
+        </div>
+      </div>
+
+      <div class="col">
+        <div class="card">
+          <h2>Kết quả đối chiếu</h2>
+          <div id="labOut" class="msg">Nhập số liệu rồi bấm “Tính sai số”.</div>
+        </div>
+        <div class="card">
+          <h2>Nguyên nhân gây sai số thường gặp</h2>
+          <ul>
+            <li><b>Gió:</b> gió ngang làm dù lắc, trôi xiên; luồng khí đi lên làm rơi lâu hơn, đi xuống làm rơi nhanh hơn. Nên đo trong nhà, nơi lặng gió.</li>
+            <li><b>Dù mở chậm:</b> đoạn đầu vật gần như rơi tự do nên thời gian đo ngắn hơn lý thuyết. Nên xếp dù thoáng hoặc thả khi dù đã căng.</li>
+            <li><b>Biến dạng dù:</b> diện tích hứng gió thực nhỏ hơn diện tích vải khi trải phẳng. Nên đo đường kính miệng dù lúc đang mở.</li>
+            <li><b>Sai số bấm giờ:</b> phản xạ tay khoảng 0,1 – 0,3 s. Nên quay video, đếm khung hình, hoặc đo ít nhất 5 lần.</li>
+            <li><b>Hệ số cản C:</b> phụ thuộc hình dạng, lỗ thoát khí, độ thấm của vật liệu; giá trị 1,2 chỉ là ước lượng.</li>
+            <li><b>Dao động, đo đạc:</b> dù lắc, dây rối; đo h từ đáy vật đến mặt đất; cân đủ cả dây và dù.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TÓM TẮT CÔNG THỨC ===================== -->
+  <div class="card formulas">
+    <h2>📘 Tóm tắt công thức &amp; giải thích nhanh</h2>
+    <p class="lead">Câu chuyện chỉ có một ý: trứng rơi nhanh dần, không khí cản ngày càng mạnh, đến lúc lực cản bằng trọng lực thì trứng rơi đều. Dù càng rộng thì tốc độ “rơi đều” đó càng nhỏ, trứng càng an toàn.</p>
+    <ol class="steps">
+      <li><h3>Trọng lực kéo trứng xuống</h3>
+        <span class="eq">P = m · g</span>
+        P là trọng lực (N), m là khối lượng (kg), g = 9,8 m/s².
+        <span class="mean">Ý nghĩa: P luôn hướng xuống và không đổi trong lúc rơi. Vật nặng hơn thì P lớn hơn.</span></li>
+      <li><h3>Không khí cản lại</h3>
+        <span class="eq">Fc = ½ · ρ · C · S · v²</span>
+        ρ = 1,2 kg/m³ (không khí), C là hệ số cản, S là diện tích dù (m²), v là tốc độ rơi.
+        <span class="mean">Ý nghĩa: Fc hướng lên. Dù rộng gấp đôi thì Fc gấp đôi; tốc độ gấp đôi thì Fc gấp bốn.</span></li>
+      <li><h3>Hợp lực quyết định gia tốc</h3>
+        <span class="eq">a = (P − Fc) / m</span>
+        Đây là định luật II Newton.
+        <span class="mean">Ý nghĩa: lúc mới thả v = 0 nên Fc = 0 và a = g. Khi v tăng, Fc tăng, hợp lực nhỏ dần nên a giảm dần nhưng v vẫn tăng.</span></li>
+      <li><h3>Tốc độ giới hạn v_gh</h3>
+        <span class="eq">v_gh = √( 2 · m · g / (ρ · C · S) )</span>
+        Đây là tốc độ lúc Fc = P, hợp lực bằng 0, a = 0.
+        <span class="mean">Ý nghĩa: từ đó trứng rơi thẳng đều. Dù to (S lớn) hoặc vật nhẹ (m nhỏ) thì v_gh nhỏ. Ví dụ m = 0,15 kg, S = 0,5 m², C = 1,2 cho v_gh ≈ 2,0 m/s.</span></li>
+      <li><h3>Thời gian rơi hết độ cao h</h3>
+        <span class="eq">t ≈ h / v_gh + 0,7 · v_gh / g</span>
+        Công thức gần đúng khi h đủ lớn so với đoạn rơi nhanh dần.
+        <span class="mean">Ý nghĩa: phần lớn quãng đường trứng rơi đều với v_gh nên t ≈ h / v_gh, cộng thêm một chút cho giai đoạn đầu rơi nhanh dần. Nếu bỏ qua lực cản (không dù): t = √(2h / g).</span></li>
+      <li><h3>Sai số khi so với thí nghiệm</h3>
+        <span class="eq">sai số % = |t_đo − t_lt| / t_lt × 100%</span>
+        t_lt là thời gian lý thuyết tính cho đúng h và S của lần đo đó.
+        <span class="mean">Ý nghĩa: sai số càng nhỏ thì mô hình càng khớp thực tế. Sai số trung bình là trung bình các sai số của từng lần đo.</span></li>
+    </ol>
+    <table class="sym">
+      <tr><th>Ký hiệu</th><th>Ý nghĩa</th><th>Đơn vị</th></tr>
+      <tr><td>v, v_gh</td><td>Tốc độ tức thời, tốc độ giới hạn</td><td>m/s</td></tr>
+      <tr><td>t_đo, t_lt</td><td>Thời gian rơi đo được, thời gian rơi tính theo lý thuyết</td><td>s</td></tr>
+      <tr><td>C</td><td>Hệ số cản, phụ thuộc hình dạng dù (khoảng 1,2 cho dù tròn)</td><td>không có</td></tr>
+    </table>
+    <details style="margin-top:12px"><summary>Chương trình tính chính xác thế nào?</summary>
+      Khi giải phương trình chuyển động có lực cản tỉ lệ v², vận tốc tăng dần rồi “tiến sát” v_gh theo một đường cong gọi là hàm hyperbol (tanh). Chương trình dùng nghiệm chính xác này để vẽ đồ thị và tính t_lt, nên công thức gần đúng ở bước 5 chỉ để bạn ước lượng nhanh. Lớp 10 chỉ cần nắm hình dạng đồ thị: dốc lúc đầu, rồi phẳng dần về v_gh.
+    </details>
+    <div class="note"><b>Giới hạn của mô hình:</b> coi dù mở ngay lập tức; C và S không đổi; không có gió; bỏ qua lực đẩy Archimedes của không khí. Ngưỡng làm vỡ trứng là giá trị giả định, thực tế còn phụ thuộc lớp đệm và mặt đất.</div>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* ===================== HẰNG SỐ & HÀM VẬT LÍ ===================== */
+const G = 9.8;      // gia tốc trọng trường (m/s²)
+const RHO = 1.2;    // khối lượng riêng không khí (kg/m³)
+const $ = id => document.getElementById(id);
+const fmt = (x, d = 2) => x.toFixed(d).replace('.', ',');
+
+// Vận tốc giới hạn
+const vTerm = (m, S, C) => Math.sqrt(2 * m * G / (RHO * C * S));
+// Vận tốc tại thời điểm t
+const velAt = (t, vt) => vt * Math.tanh(G * t / vt);
+// Quãng đường rơi sau thời gian t (viết dạng này để không bị tràn số)
+function distAt(t, vt) {
+  const x = G * t / vt;
+  return vt * vt / G * (x + Math.log1p(Math.exp(-2 * x)) - Math.LN2);
+}
+// Thời gian rơi hết độ cao h: arcosh(e^k) = k + ln(1 + √(1 − e^(−2k)))
+function fallTime(h, vt) {
+  const k = G * h / (vt * vt);
+  return vt / G * (k + Math.log1p(Math.sqrt(-Math.expm1(-2 * k))));
+}
+
+/* ===================== TRẠNG THÁI MÔ PHỎNG ===================== */
+let p = {};                    // thông số hiện tại
+let state = 'ready';           // ready | running | paused | landed
+let t = 0, last = null, frame = null;
+
+function readParams() {
+  ['S', 'm', 'h', 'Cd', 'vs'].forEach(k => p[k] = parseFloat($(k).value));
+  p.vt = vTerm(p.m, p.S, p.Cd);
+  p.T = fallTime(p.h, p.vt);
+  p.vEnd = velAt(p.T, p.vt);
+  $('SOut').textContent = fmt(p.S) + ' m²';
+  $('mOut').textContent = fmt(p.m) + ' kg';
+  $('hOut').textContent = fmt(p.h, 2) + ' m';          // hiển thị tối đa 2 chữ số thập phân
+  if (document.activeElement !== $('hNum')) $('hNum').value = fmt(p.h, 2);   // đồng bộ ô nhập với thanh trượt
+  $('CdOut').textContent = fmt(p.Cd);
+  $('vsOut').textContent = fmt(p.vs, 1) + ' m/s';
+}
+
+// Các đại lượng tức thời
+function now() {
+  const v = state === 'ready' ? 0 : velAt(t, p.vt);
+  const y = state === 'landed' ? 0 : Math.max(0, p.h - distAt(t, p.vt));
+  const P = p.m * G;
+  const F = 0.5 * RHO * p.Cd * p.S * v * v;
+  return { v, y, P, F, a: (P - F) / p.m };
+}
+
+/* ===================== VẼ CANVAS ===================== */
+// Chỉnh độ phân giải canvas cho màn hình nét cao
+function setup(cv) {
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w) return null;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) {
+    cv.width = Math.round(w * r); cv.height = Math.round(h * r);
+  }
+  const c = cv.getContext('2d');
+  c.setTransform(r, 0, 0, r, 0, 0);
+  c.clearRect(0, 0, w, h);
+  return { c, w, h };
+}
+
+function ellipse(c, x, y, rx, ry, color) {
+  c.fillStyle = color; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); c.fill();
+}
+
+// Vẽ mũi tên vectơ lực; độ dài len tỉ lệ với độ lớn lực
+function arrow(c, x, y, len, dir, color) {
+  if (len < 1) return;
+  const head = Math.min(10, len), end = y + dir * len;
+  c.strokeStyle = c.fillStyle = color; c.lineWidth = 4;
+  c.beginPath(); c.moveTo(x, y); c.lineTo(x, end - dir * head); c.stroke();
+  c.beginPath(); c.moveTo(x, end); c.lineTo(x - 7, end - dir * head);
+  c.lineTo(x + 7, end - dir * head); c.closePath(); c.fill();
+}
+
+function label(c, text, x, y, color, align = 'left') {
+  c.font = 'bold 13px system-ui, sans-serif'; c.textAlign = align;
+  c.lineWidth = 4; c.lineJoin = 'round'; c.strokeStyle = 'rgba(255,255,255,.92)'; c.strokeText(text, x, y);
+  c.fillStyle = color; c.fillText(text, x, y);
+}
+
+// Đám mây nhiều lớp: 5 vòng tròn chồng nhau, đổ bóng nhẹ ở đáy cho có chiều sâu
+function cloud(c, x, y, k, a) {
+  c.save(); c.globalAlpha = a;
+  const g = c.createLinearGradient(0, y - 20 * k, 0, y + 16 * k);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#cfe3f5');
+  c.fillStyle = g; c.beginPath();
+  [[0, 0, 22], [24, -8, 26], [52, 0, 22], [26, 6, 24], [-18, 6, 16], [74, 7, 14]].forEach(([dx, dy, r]) => {
+    c.moveTo(x + dx * k + r * k, y + dy * k); c.arc(x + dx * k, y + dy * k, r * k, 0, Math.PI * 2);
+  });
+  c.fill(); c.restore();
+}
+// Hình mái vòm dù: mép dưới có 6 cung lượn sóng
+function domePath(c, x, cy, pw, dh) {
+  const n = 6; c.beginPath(); c.moveTo(x - pw / 2, cy);
+  c.bezierCurveTo(x - pw / 2, cy - dh * 1.35, x + pw / 2, cy - dh * 1.35, x + pw / 2, cy);
+  for (let i = n; i > 0; i--) {
+    const x1 = x - pw / 2 + pw * i / n, x0 = x - pw / 2 + pw * (i - 1) / n;
+    c.quadraticCurveTo((x0 + x1) / 2, cy + dh * .2, x0, cy);
+  }
+  c.closePath();
+}
+function drawDome(c, x, cy, pw, dh) {
+  const n = 6;
+  c.save(); domePath(c, x, cy, pw, dh); c.clip();
+  for (let i = 0; i < n; i++) {                      // các múi dù đỏ - vàng xen kẽ
+    c.fillStyle = i % 2 ? '#ffd166' : '#e8505b';
+    c.fillRect(x - pw / 2 + pw * i / n, cy - dh * 1.2, pw / n + 1, dh * 1.5);
+  }
+  const sh = c.createLinearGradient(x - pw / 2, 0, x + pw / 2, 0);   // bóng hai bên để dù phồng tròn
+  sh.addColorStop(0, 'rgba(0,0,0,.28)'); sh.addColorStop(.35, 'rgba(255,255,255,.22)');
+  sh.addColorStop(.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.3)');
+  c.fillStyle = sh; c.fillRect(x - pw / 2, cy - dh * 1.2, pw, dh * 1.5);
+  c.strokeStyle = 'rgba(80,30,30,.45)'; c.lineWidth = 1;   // đường may giữa các múi
+  for (let i = 1; i < n; i++) {
+    const bx = x - pw / 2 + pw * i / n;
+    c.beginPath(); c.moveTo(bx, cy); c.quadraticCurveTo(bx, cy - dh * .8, x + (bx - x) * .12, cy - dh); c.stroke();
+  }
+  c.restore();
+  domePath(c, x, cy, pw, dh); c.strokeStyle = '#7a2230'; c.lineWidth = 1.5; c.stroke();
+}
+function drawEgg(c, x, y) {
+  const g = c.createRadialGradient(x - 5, y - 7, 2, x, y, 20);
+  g.addColorStop(0, '#fffaf0'); g.addColorStop(1, '#e8c996');
+  c.fillStyle = g; c.beginPath(); c.ellipse(x, y, 14, 18, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = '#b8935a'; c.lineWidth = 1; c.stroke();
+}
+function banner(c, text, x, y, fill) {            // nhãn bo tròn có nền
+  c.font = 'bold 16px system-ui, sans-serif'; c.textAlign = 'center';
+  const tw = c.measureText(text).width + 28, hh = 32, r = 16;
+  c.fillStyle = fill; c.beginPath();
+  c.moveTo(x - tw / 2 + r, y - hh / 2); c.arcTo(x + tw / 2, y - hh / 2, x + tw / 2, y + hh / 2, r);
+  c.arcTo(x + tw / 2, y + hh / 2, x - tw / 2, y + hh / 2, r); c.arcTo(x - tw / 2, y + hh / 2, x - tw / 2, y - hh / 2, r);
+  c.arcTo(x - tw / 2, y - hh / 2, x + tw / 2, y - hh / 2, r); c.closePath(); c.fill();
+  c.fillStyle = '#fff'; c.fillText(text, x, y + 5.5);
+}
+
+function drawScene() {
+  const s = setup($('scene')); if (!s) return;
+  const { c, w, h } = s, d = now();
+  const ground = h - 120, top = 240, cx = w / 2;
+  const drift = t * 8;                          // mây trôi chậm theo thời gian mô phỏng
+
+  // Bầu trời nhiều tầng màu + mặt trời có quầng sáng
+  const sky = c.createLinearGradient(0, 0, 0, ground);
+  sky.addColorStop(0, '#2f7fd8'); sky.addColorStop(.55, '#86c4f2'); sky.addColorStop(1, '#eaf6ff');
+  c.fillStyle = sky; c.fillRect(0, 0, w, ground);
+  const sx = w * .88, sg = c.createRadialGradient(sx, 80, 6, sx, 80, 110);
+  sg.addColorStop(0, 'rgba(255,248,200,1)'); sg.addColorStop(.3, 'rgba(255,238,150,.8)'); sg.addColorStop(1, 'rgba(255,238,150,0)');
+  c.fillStyle = sg; c.fillRect(sx - 120, 0, 240, 210);
+  // Ba lớp mây: xa (nhỏ, mờ, trôi chậm) → gần (to, rõ, trôi nhanh) tạo cảm giác chiều sâu
+  [[.15, 120, .7, .45, .3], [.6, 150, .8, .5, .4], [.1, 60, 1.2, .8, .8], [.55, 40, 1.4, .85, 1], [.85, 190, 1.0, .75, .7]].forEach(([fx, y, k, a, sp]) => {
+    const span = w + 260, x = ((w * fx + drift * sp) % span + span) % span - 130;
+    cloud(c, x, y, k, a);
+  });
+  // Đồi xa và đồi gần
+  [['#9ad1ab', .5, 70, 0], ['#6fb67f', .8, 45, 2]].forEach(([col, f, amp, ph]) => {
+    c.fillStyle = col; c.beginPath(); c.moveTo(0, ground);
+    for (let x = 0; x <= w; x += 8) c.lineTo(x, ground - amp * .5 - amp * .5 * Math.sin(x / (w * .16 * f) + ph));
+    c.lineTo(w, ground); c.closePath(); c.fill();
+  });
+  // Mặt đất: cỏ + lớp đất có chấm hạt
+  const gr = c.createLinearGradient(0, ground, 0, ground + 16);
+  gr.addColorStop(0, '#7ccc5c'); gr.addColorStop(1, '#4f9a3c');
+  c.fillStyle = gr; c.fillRect(0, ground, w, 16);
+  const so = c.createLinearGradient(0, ground + 16, 0, h);
+  so.addColorStop(0, '#b58a5c'); so.addColorStop(1, '#7d5b3a');
+  c.fillStyle = so; c.fillRect(0, ground + 16, w, h - ground - 16);
+  c.fillStyle = 'rgba(60,35,15,.25)';
+  for (let i = 0; i < 60; i++) c.fillRect((i * 97) % w, ground + 24 + (i * 53) % (h - ground - 30), 3, 2);
+  // Thảm tiếp đất sọc đỏ - trắng
+  const mw = 160, mx = cx - mw / 2;
+  for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#fff' : '#d9434f'; c.fillRect(mx + i * mw / 10, ground - 2, mw / 10, 10); }
+  c.strokeStyle = '#7a2230'; c.lineWidth = 1; c.strokeRect(mx, ground - 2, mw, 10);
+  label(c, 'Thảm tiếp đất', cx, ground + 32, '#4a2c12', 'center');
+
+  // Thước đo độ cao bên trái
+  c.strokeStyle = '#1f3a5a'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(46, top); c.lineTo(46, ground); c.stroke();
+  for (let i = 0; i <= 5; i++) {
+    const y = ground - (ground - top) * i / 5;
+    c.beginPath(); c.moveTo(40, y); c.lineTo(52, y); c.stroke();
+    label(c, fmt(p.h * i / 5, 1), 36, y + 4, '#1f3a5a', 'right');
+  }
+  label(c, 'h (m)', 14, top - 16, '#1f3a5a');
+
+  // Huy hiệu ngưỡng an toàn (luôn hiển thị, đổi màu theo dự đoán)
+  const okPred = p.vEnd <= p.vs;
+  c.font = 'bold 13px system-ui, sans-serif';
+  c.fillStyle = okPred ? 'rgba(18,135,90,.92)' : 'rgba(217,45,58,.92)';
+  c.fillRect(12, 12, 360, 28);
+  c.fillStyle = '#fff'; c.textAlign = 'left';
+  c.fillText(`Ngưỡng an toàn: v chạm đất ≤ ${fmt(p.vs, 1)} m/s · dự đoán ${fmt(p.vEnd)} m/s ${okPred ? '✓' : '✗'}`, 20, 31);
+
+  // Vị trí quả trứng (tâm trứng)
+  const ey = ground - 18 - (ground - top - 18) * d.y / p.h;   // đã bỏ giỏ: đáy quả trứng chạm đất khi y = 0
+  const broken = state === 'landed' && p.vEnd > p.vs;
+  const pw = 60 + 130 * Math.sqrt(p.S / 2), dh = pw * .4;      // bề rộng dù tăng theo √S
+  const sway = state === 'running' || state === 'paused' ? Math.sin(t * 3) * 3 : 0;
+  const x = cx + sway;
+
+  if (state !== 'landed') {
+    // Dù đang bung: mái vòm + dây dù nối thẳng tới đỉnh quả trứng (đã bỏ giỏ)
+    const cy = ey - 85;
+    c.strokeStyle = '#3d4756'; c.lineWidth = 1;
+    for (let i = 0; i <= 6; i++) {
+      c.beginPath(); c.moveTo(x - pw / 2 + pw * i / 6, cy); c.lineTo(x + (i / 6 - .5) * 10, ey - 16); c.stroke();
+    }
+    drawEgg(c, x, ey);
+    drawDome(c, x, cy, pw, dh);
+  } else {
+    // Dù xẹp nằm cạnh thảm; dây vẫn nối với quả trứng
+    const px = Math.max(80 + pw / 2, cx - mw / 2 - pw / 2 - 20);
+    c.save(); c.translate(px, ground); c.scale(1, .22); drawDome(c, 0, 0, pw, pw * .6); c.restore();
+    c.strokeStyle = '#3d4756'; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(px + pw / 2 - 6, ground); c.lineTo(x - 6, ground - 30); c.stroke();
+    if (broken) {
+      // Hiệu ứng vỡ (không còn giỏ): sóng xung kích, lòng đỏ loang, mảnh vỏ văng ra
+      c.strokeStyle = 'rgba(217,45,58,.55)'; c.lineWidth = 3;
+      for (let i = 0; i < 12; i++) {
+        const a = Math.PI + i * Math.PI / 11, r1 = 46, r2 = 70 + (i % 3) * 14;
+        c.beginPath(); c.moveTo(x + Math.cos(a) * r1, ground - 8 + Math.sin(a) * r1); c.lineTo(x + Math.cos(a) * r2, ground - 8 + Math.sin(a) * r2); c.stroke();
+      }
+      ellipse(c, x, ground - 1, 46, 8, '#fff8e1');
+      ellipse(c, x + 4, ground - 2, 18, 6, '#ffb703');
+      c.fillStyle = '#f3e2c5'; c.strokeStyle = '#b8935a'; c.lineWidth = 1;
+      [[-62, -34, -.5], [50, -42, .6], [-30, -58, .2], [72, -18, 1]].forEach(([dx, dy, rot]) => {
+        c.save(); c.translate(x + dx, ground + dy); c.rotate(rot); c.beginPath();
+        c.moveTo(-9, 5); c.lineTo(-3, -9); c.lineTo(3, -3); c.lineTo(9, -8); c.lineTo(8, 6); c.closePath(); c.fill(); c.stroke(); c.restore();
+      });
+    } else {
+      // Hạ cánh an toàn: trứng nguyên vẹn, vòng sáng và các ngôi sao
+      drawEgg(c, x, ey);
+      c.strokeStyle = 'rgba(18,135,90,.6)'; c.lineWidth = 3;
+      [60, 82].forEach(r => { c.beginPath(); c.ellipse(x, ground - 4, r, r * .22, 0, 0, Math.PI * 2); c.stroke(); });
+      c.fillStyle = '#ffc93c';
+      [[-70, -70], [66, -80], [-40, -105], [44, -108]].forEach(([dx, dy]) => {
+        c.beginPath();
+        for (let k = 0; k < 10; k++) { const r = k % 2 ? 4 : 10, a = -Math.PI / 2 + k * Math.PI / 5; c.lineTo(x + dx + Math.cos(a) * r, ground + dy + Math.sin(a) * r); }
+        c.closePath(); c.fill();
+      });
+    }
+  }
+
+  // Vectơ lực (chỉ vẽ khi vật còn trên không). Tỉ lệ chung: 1 N = 22 px
+  if (state !== 'landed') {
+    const K = 22;
+    arrow(c, x, ey, d.P * K, 1, '#d92d3a');
+    arrow(c, x, ey, d.F * K, -1, '#1d6fe0');
+    ellipse(c, x, ey, 4, 4, '#17263a');
+    label(c, 'P = ' + fmt(d.P) + ' N', x + 22, ey + 32, '#b51f2c');
+    label(c, 'Fc = ' + fmt(d.F) + ' N', x + 22, ey - 24, '#1459bd');
+  } else {
+    banner(c, broken ? '💥 TRỨNG VỠ!' : '✅ TRỨNG AN TOÀN', cx, 80, broken ? '#c4202d' : '#0f7a52');
+    label(c, 'v chạm đất = ' + fmt(p.vEnd) + ' m/s (ngưỡng ' + fmt(p.vs, 1) + ' m/s)', cx, 118, '#10233a', 'center');
+  }
+  label(c, 'Tỉ lệ vectơ: 1 N = 22 px', w - 10, h - 12, '#4a2c12', 'right');
+}
+
+// Chọn bước chia trục "đẹp" (1, 2, 5, 10...)
+function niceStep(max) {
+  const raw = max / 5, base = Math.pow(10, Math.floor(Math.log10(raw)));
+  return [1, 2, 5, 10].map(k => k * base).find(s => s >= raw);
+}
+
+function drawGraph() {
+  const s = setup($('graph')); if (!s) return;
+  const { c, w, h } = s;
+  const L = 48, R = 14, Tp = 30, B = 44;
+  const xs = niceStep(p.T * 1.05), xMax = Math.ceil(p.T * 1.05 / xs) * xs;
+  const yRaw = Math.max(p.vt, p.vs) * 1.15, ys = niceStep(yRaw), yMax = Math.ceil(yRaw / ys) * ys;
+  const X = v => L + v / xMax * (w - L - R);
+  const Y = v => h - B - v / yMax * (h - Tp - B);
+  const dec = step => step < 1 ? Math.ceil(-Math.log10(step)) : 0;
+
+  c.font = '12px system-ui, sans-serif'; c.lineWidth = 1;
+  for (let i = 0; i <= Math.round(xMax / xs); i++) {
+    const v = i * xs;
+    c.strokeStyle = '#e6edf5'; c.beginPath(); c.moveTo(X(v), Tp); c.lineTo(X(v), h - B); c.stroke();
+    c.fillStyle = '#5b6b80'; c.textAlign = 'center'; c.fillText(fmt(v, dec(xs)), X(v), h - B + 16);
+  }
+  for (let i = 0; i <= Math.round(yMax / ys); i++) {
+    const v = i * ys;
+    c.strokeStyle = '#e6edf5'; c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - R, Y(v)); c.stroke();
+    c.fillStyle = '#5b6b80'; c.textAlign = 'right'; c.fillText(fmt(v, dec(ys)), L - 6, Y(v) + 4);
+  }
+  // Trục và tên trục
+  c.strokeStyle = '#17263a'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(L, Tp - 8); c.lineTo(L, h - B); c.lineTo(w - R, h - B); c.stroke();
+  c.fillStyle = '#17263a'; c.textAlign = 'center'; c.fillText('Thời gian t (s)', (L + w - R) / 2, h - 8);
+  c.textAlign = 'left'; c.fillText('Vận tốc v (m/s)', 8, 14);
+
+  // Đường tham chiếu: v_gh và ngưỡng an toàn
+  [[p.vt, '#7b4fd1'], [p.vs, '#c96a00']].forEach(([v, col]) => {
+    c.strokeStyle = col; c.setLineDash([6, 5]);
+    c.beginPath(); c.moveTo(L, Y(v)); c.lineTo(w - R, Y(v)); c.stroke(); c.setLineDash([]);
+  });
+  c.textAlign = 'right';
+  c.fillStyle = '#7b4fd1'; c.fillText('- - v_gh', w - R, 14);
+  c.fillStyle = '#c96a00'; c.fillText('- - ngưỡng an toàn', w - R - 70, 14);
+
+  // Đường v(t) từ 0 đến thời điểm hiện tại
+  if (t > 0) {
+    c.strokeStyle = '#1d6fe0'; c.lineWidth = 3; c.lineJoin = 'round'; c.beginPath();
+    for (let i = 0; i <= 300; i++) {
+      const u = t * i / 300;
+      i ? c.lineTo(X(u), Y(velAt(u, p.vt))) : c.moveTo(X(0), Y(0));
+    }
+    c.stroke();
+  }
+  ellipse(c, X(t), Y(velAt(t, p.vt)), 5, 5, '#d92d3a');
+}
+
+/* ===================== CẬP NHẬT SỐ LIỆU ===================== */
+function setMsg(el, cls, html) { el.className = 'msg ' + cls; el.innerHTML = html; }
+
+function render() {
+  const d = now();
+  $('dv').textContent = fmt(d.v) + ' m/s';
+  $('dvt').textContent = fmt(p.vt) + ' m/s';
+  $('dt').textContent = fmt(t) + ' s';
+  $('dy').textContent = fmt(d.y) + ' m';
+  $('dP').textContent = fmt(d.P) + ' N';
+  $('dF').textContent = fmt(d.F) + ' N';
+  $('dN').textContent = state === 'landed' ? '—' : fmt(d.P - d.F) + ' N';
+  $('da').textContent = state === 'landed' ? '—' : fmt(d.a) + ' m/s²';
+  $('dT').textContent = fmt(p.T) + ' s';
+
+  let f;
+  if (state === 'ready') f = 'Chưa thả. Ngay khi thả: v = 0, Fc = 0, a = g.';
+  else if (state === 'landed') f = 'Đã chạm đất. Mặt đất tác dụng thêm lực va chạm làm vật dừng lại.';
+  else if (d.v < 0.99 * p.vt) f = '<b>P &gt; Fc:</b> vật rơi nhanh dần, gia tốc đang giảm.';
+  else f = '<b>Fc ≈ P:</b> vật rơi gần như thẳng đều với v ≈ v_gh.';
+  if (state === 'paused') f = '⏸ Đang tạm dừng. ' + f;
+  setMsg($('force'), '', f);
+
+  if (state === 'landed') {
+    const ok = p.vEnd <= p.vs;
+    setMsg($('result'), ok ? 'good' : 'bad',
+      `<b>${ok ? '✅ Trứng AN TOÀN' : '💥 Trứng VỠ'}</b><br>Tốc độ chạm đất ${fmt(p.vEnd)} m/s ${ok ? '≤' : '&gt;'} ngưỡng ${fmt(p.vs, 1)} m/s. Thời gian rơi ${fmt(p.T)} s.` +
+      (ok ? '' : `<br>Gợi ý: dùng dù từ ${fmt(Math.ceil(2 * p.m * G / (RHO * p.Cd * p.vs * p.vs) * 100) / 100)} m² trở lên (giữ nguyên m, C) là chắc chắn đạt.`));
+  } else {
+    setMsg($('result'), 'warn', `⚠️ Ngưỡng an toàn giả định: tốc độ chạm đất không quá <b>${fmt(p.vs, 1)} m/s</b>.`);
+  }
+
+  $('drop').disabled = state === 'running' || state === 'paused';
+  $('pause').disabled = !(state === 'running' || state === 'paused');
+  $('pause').textContent = state === 'paused' ? '▶ Tiếp tục' : '⏸ Tạm dừng';
+  drawScene(); drawGraph();
+}
+
+/* ===================== VÒNG LẶP HOẠT HÌNH ===================== */
+function loop(ts) {
+  if (state !== 'running') return;
+  if (last !== null) t += Math.min((ts - last) / 1000, 0.1) * parseFloat($('rate').value);
+  last = ts;
+  if (t >= p.T) { t = p.T; state = 'landed'; }
+  render();
+  if (state === 'running') frame = requestAnimationFrame(loop);
+}
+function start() { state = 'running'; last = null; cancelAnimationFrame(frame); render(); frame = requestAnimationFrame(loop); }
+function reset() { cancelAnimationFrame(frame); state = 'ready'; t = 0; readParams(); render(); }
+
+$('drop').onclick = () => { t = 0; readParams(); start(); };
+$('pause').onclick = () => {
+  if (state === 'running') { state = 'paused'; cancelAnimationFrame(frame); render(); }
+  else if (state === 'paused') start();
+};
+$('reset').onclick = reset;
+['S', 'm', 'h', 'Cd', 'vs'].forEach(k => $(k).addEventListener('input', reset));
+// Ô nhập số cho h: gõ số (dấu , hoặc .) thì thanh trượt và mô phỏng cập nhật theo
+$('hNum').addEventListener('input', () => {
+  const v = parseFloat($('hNum').value.trim().replace(',', '.'));
+  if (Number.isFinite(v) && v >= 2 && v <= 30) { $('h').value = (Math.round(v * 100) / 100).toString(); reset(); }
+});
+// Rời ô nhập hoặc bấm Enter: kẹp vào khoảng 2 – 30 m rồi hiển thị lại đúng định dạng
+$('hNum').addEventListener('change', () => {
+  let v = parseFloat($('hNum').value.trim().replace(',', '.'));
+  if (!Number.isFinite(v)) v = p.h;
+  v = Math.min(30, Math.max(2, Math.round(v * 100) / 100));
+  $('h').value = v.toString(); $('hNum').value = fmt(v, 2); reset();
+});
+
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  // Rời tab mô phỏng thì tự tạm dừng
+  if (b.dataset.tab !== 'sim' && state === 'running') $('pause').click();
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === b));
+  document.querySelectorAll('.panel').forEach(x => x.classList.toggle('active', x.id === b.dataset.tab));
+  render();
+});
+window.addEventListener('resize', render);
+
+/* ===================== ĐỐI CHIẾU THÍ NGHIỆM THẬT ===================== */
+// Chấp nhận cả dấu phẩy và dấu chấm thập phân
+const num = s => { s = s.trim().replace(',', '.'); return s === '' ? NaN : Number(s); };
+const good = x => Number.isFinite(x) && x > 0;
+const vstr = v => String(v).replace('.', ',');
+
+// Thêm một lần đo: mỗi dòng chỉ có độ cao h và thời gian đo t (S đã chuyển thành thông số chung)
+function addTrial() {
+  const row = document.createElement('div');
+  row.className = 'trial';
+  row.innerHTML = '<span></span>' +
+    '<label>h (m)<input class="th" type="text" inputmode="decimal" placeholder="h"></label>' +
+    '<label>t đo (s)<input class="tt" type="text" inputmode="decimal" placeholder="t"></label>' +
+    '<button class="btn" title="Xóa lần đo">✕</button>';
+  row.querySelector('button').onclick = () => { row.remove(); if (!$('trials').children.length) addTrial(); numberTrials(); stale(); };
+  $('trials').appendChild(row);
+  numberTrials();
+}
+function numberTrials() {
+  [...$('trials').children].forEach((r, i) => r.querySelector('span').textContent = 'Lần ' + (i + 1));
+}
+// Số liệu thay đổi thì xóa kết quả cũ để tránh hiểu nhầm
+function stale() { setMsg($('labOut'), '', 'Nhập số liệu rồi bấm “Tính sai số”.'); }
+
+// Tìm v_gh khớp với thời gian đo (chia đôi), từ đó suy ra C thực nghiệm
+function fitVt(h, tm) {
+  let lo = 0.01, hi = 1000;
+  for (let i = 0; i < 100; i++) {
+    const mid = (lo + hi) / 2;
+    fallTime(h, mid) > tm ? lo = mid : hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+function calculate() {
+  // Thông số chung cho mọi lần đo: m, C, S
+  const m = num($('lm').value), C = num($('lC').value), S = num($('lS').value);
+  if (!good(m) || !good(C) || !good(S)) { setMsg($('labOut'), 'bad', 'Vui lòng nhập hệ số cản C, diện tích dù S và khối lượng m (số dương).'); return; }
+
+  // Mỗi lần đo tự tính t_lt theo h của dòng đó cùng C, S, m chung
+  const rows = []; let invalid = 0;
+  [...$('trials').children].forEach((r, i) => {
+    const raw = r.querySelector('.tt').value;
+    if (raw.trim() === '') return;                       // dòng chưa nhập t thì bỏ qua
+    const h = num(r.querySelector('.th').value), tm = num(raw);
+    if (![h, tm].every(good)) { invalid++; return; }
+    const vt = vTerm(m, S, C), tl = fallTime(h, vt), tf = Math.sqrt(2 * h / G);
+    rows.push({ i: i + 1, h, S, tm, vt, tl, tf, d: tm - tl, e: Math.abs(tm - tl) / tl * 100,
+      Cfit: tm > tf * 1.02 ? 2 * m * G / (RHO * S * Math.pow(fitVt(h, tm), 2)) : NaN });
+  });
+  if (!rows.length) { setMsg($('labOut'), 'bad', 'Chưa có lần đo hợp lệ. Mỗi dòng cần h và t đo đều là số dương.' + (invalid ? ` (${invalid} dòng bị lỗi)` : '')); return; }
+
+  const n = rows.length, avgE = rows.reduce((a, r) => a + r.e, 0) / n;
+  const signedE = rows.reduce((a, r) => a + r.d / r.tl * 100, 0) / n;   // dương: đo chậm hơn lý thuyết
+  const sg = x => (x >= 0 ? '+' : '−') + fmt(Math.abs(x));
+  const body = rows.map(r => `<tr class="${r.e <= 10 ? 'ok' : r.e <= 20 ? 'mid' : 'bad'}"><td>${r.i}</td><td class="num">${fmt(r.h, 1)}</td><td class="num">${fmt(r.S)}</td><td class="num">${fmt(r.vt)}</td><td class="num">${fmt(r.tm)}</td><td class="num">${fmt(r.tl)}</td><td class="num">${sg(r.d)}</td><td class="num"><b>${fmt(r.e, 1)}%</b></td></tr>`).join('');
+  let html = `<p><b>Sai số trung bình toàn bảng: δ̄ = ${fmt(avgE, 1)}%</b> (${n} lần đo hợp lệ${invalid ? `, bỏ qua ${invalid} dòng lỗi` : ''})</p>
+    <div class="table-wrap"><table><tr><th>Lần</th><th>h (m)</th><th>S (m²)</th><th>v_gh (m/s)</th><th>t đo (s)</th><th>t_lt (s)</th><th>t đo − t_lt (s)</th><th>Sai số</th></tr>${body}</table></div>
+    <p style="margin-top:6px;font-size:.82rem;color:var(--muted)">t_lt của mỗi dòng được tính riêng theo h của dòng đó, với S = ${fmt(S)} m², m = ${fmt(m)} kg, C = ${fmt(C)} dùng chung.</p>`;
+
+  // Gợi ý nguyên nhân
+  const tips = [], below = rows.filter(r => r.tm < r.tf);
+  if (below.length) tips.push(`Lần ${below.map(r => r.i).join(', ')}: thời gian đo ngắn hơn cả rơi tự do (không có dù). Hãy kiểm tra lại h, đơn vị và cách bấm giờ.`);
+  if (avgE <= 10) tips.push('Sai số trung bình không quá 10%: khá phù hợp với một thí nghiệm ở lớp.');
+  else if (signedE < 0) tips.push('Nhìn chung vật rơi <b>nhanh hơn</b> lý thuyết: có thể <b>dù mở chậm</b> (đoạn đầu rơi gần tự do), dù bị túm hoặc <b>biến dạng</b> làm S thực nhỏ hơn, hoặc có gió thổi xuống.');
+  else tips.push('Nhìn chung vật rơi <b>chậm hơn</b> lý thuyết: có thể có luồng khí đi lên (<b>gió</b>), C thực lớn hơn 1,2, hoặc dù bị vướng, dao động mạnh.');
+  const Cs = rows.map(r => r.Cfit).filter(Number.isFinite);
+  if (Cs.length) tips.push(`Nếu chỉ do hệ số cản, số đo khớp với <b>C ≈ ${fmt(Cs.reduce((a, b) => a + b, 0) / Cs.length)}</b> (trung bình ${Cs.length} lần).`);
+  if (n >= 2) {
+    const sorted = [...rows].sort((a, b) => a.h - b.h), lo = sorted[0], hi = sorted[n - 1];
+    if (hi.h > lo.h * 1.2 && lo.e > hi.e + 3 && lo.d < 0) tips.push(`Thả ở độ cao thấp (h = ${fmt(lo.h, 1)} m) sai số lớn hơn (${fmt(lo.e, 1)}% so với ${fmt(hi.e, 1)}% ở h = ${fmt(hi.h, 1)} m): dấu hiệu <b>dù mở chậm</b>, vì độ trễ mở dù chiếm tỉ lệ lớn hơn khi rơi ngắn.`);
+  } else tips.push('Mới có một lần đo. Nên đo ở nhiều độ cao và lặp lại 3 – 5 lần để đánh giá sai số.');
+  tips.push(`<b>Sai số bấm giờ:</b> phản xạ tay khoảng 0,2 s tương đương ${fmt(20 / Math.min(...rows.map(r => r.tl)), 1)}% của lần đo ngắn nhất. Nên quay video hoặc đếm khung hình.`);
+
+  setMsg($('labOut'), below.length ? 'bad' : avgE <= 10 ? 'good' : 'warn', html + '<ul style="margin-top:10px">' + tips.map(x => `<li>${x}</li>`).join('') + '</ul>');
+}
+
+$('add').onclick = () => { addTrial(); stale(); };
+$('calc').onclick = calculate;
+$('copy').onclick = () => {
+  [['lm', p.m], ['lC', p.Cd], ['lS', p.S]].forEach(([id, v]) => $(id).value = vstr(v));
+  stale();
+};
+$('clear').onclick = () => {
+  ['lS', 'lm'].forEach(id => $(id).value = '');
+  $('lC').value = '1,2'; $('trials').innerHTML = '';
+  for (let i = 0; i < 3; i++) addTrial();
+  stale();
+};
+$('lab').addEventListener('input', stale);
+
+/* ===================== KHỞI ĐỘNG ===================== */
+for (let i = 0; i < 3; i++) addTrial();
+reset();
+</script>
+</body>
+</html>
